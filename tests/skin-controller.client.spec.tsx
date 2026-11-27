@@ -148,9 +148,15 @@ describe('SkinController', () => {
     // fill on both sides its notch reads as a lighter wedge.
     expect(chrome[0].textContent).toContain('[class*="_centerCol"] { border-top-left-radius: 0; }')
     // Defaults live in the skin sheet, so a settings change only has to move
-    // the variables both layers resolve.
-    expect(styleTag()?.textContent).toContain('--dsh-skin-chrome-fill: var(--dsw-alias-bg-base, rgba(17, 20, 28, 0.5))')
+    // the variables both layers resolve. The chrome fill must resolve on
+    // `body` — the client's theme-token scope — and never on `:root`, where
+    // the `--dsw-*` tokens are invisible and the dark fallback won on every
+    // theme (the light-mode strip bug); see desktopChromeCss.
+    expect(styleTag()?.textContent).toContain('html body { --dsh-skin-dim: var(--dsh-skin-dim-light); --dsh-skin-chrome-fill: var(--dsw-alias-bg-base, rgba(17, 20, 28, 0.5)); }')
     expect(styleTag()?.textContent).toContain('--dsh-skin-caption-fill: transparent')
+    const rootBlock = styleTag()?.textContent?.match(/:root \{[^}]*\}/)?.[0] ?? ''
+    expect(rootBlock).toContain('--dsh-skin-caption-fill')
+    expect(rootBlock).not.toContain('--dsh-skin-chrome-fill')
   })
 
   it('rewrites a single chrome tag per apply and drops it once the skin is off', () => {

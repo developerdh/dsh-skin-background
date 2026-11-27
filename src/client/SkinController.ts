@@ -68,10 +68,12 @@ export function windowTokenOverrides(
  * canvas, so it would inherit the canvas translucency — its fill is driven
  * by the shared `windowTransparency` value instead (`0` = fully opaque).
  * `--dsh-skin-chrome-fill` / `--dsh-skin-caption-fill` only feed the separate
- * Windows-desktop title-bar layer ({@link desktopChromeCss}).
+ * Windows-desktop title-bar layer ({@link desktopChromeCss}); the chrome
+ * fill's default is declared on `html body` rather than `:root` — see
+ * {@link desktopChromeCss} for why the scope matters.
  */
-export const SKIN_CSS = `:root { --dsh-skin-image: none; --dsh-skin-dim-light: rgba(255,255,255,0.35); --dsh-skin-dim-dark: rgba(6,8,14,0.45); --dsh-skin-blur: 0px; --dsh-skin-bleed: 0px; --dsh-skin-window-light: rgba(255,255,255,1); --dsh-skin-window-dark: rgba(21,21,23,1); --dsh-skin-chrome-fill: var(--dsw-alias-bg-base, rgba(17, 20, 28, 0.5)); --dsh-skin-caption-fill: transparent; }
-html body { --dsh-skin-dim: var(--dsh-skin-dim-light); }
+export const SKIN_CSS = `:root { --dsh-skin-image: none; --dsh-skin-dim-light: rgba(255,255,255,0.35); --dsh-skin-dim-dark: rgba(6,8,14,0.45); --dsh-skin-blur: 0px; --dsh-skin-bleed: 0px; --dsh-skin-window-light: rgba(255,255,255,1); --dsh-skin-window-dark: rgba(21,21,23,1); --dsh-skin-caption-fill: transparent; }
+html body { --dsh-skin-dim: var(--dsh-skin-dim-light); --dsh-skin-chrome-fill: var(--dsw-alias-bg-base, rgba(17, 20, 28, 0.5)); }
 html body[data-ds-dark-theme] { --dsh-skin-dim: var(--dsh-skin-dim-dark); }
 body.${SKIN_ACTIVE_CLASS}::before { content: ''; position: fixed; inset: calc(-1 * var(--dsh-skin-bleed)); z-index: -1; pointer-events: none; background-image: linear-gradient(var(--dsh-skin-dim), var(--dsh-skin-dim)), var(--dsh-skin-image); background-size: cover; background-position: center; background-repeat: no-repeat; filter: blur(var(--dsh-skin-blur)); }
 body.${SKIN_ACTIVE_CLASS} [data-plugin-panel] { --dsw-alias-bg-base: var(--dsh-skin-window-light); background: var(--dsh-skin-window-light); }
@@ -98,6 +100,17 @@ const round = (value: number): number => Math.round(value * 100) / 100
  * `--dsh-skin-chrome-fill` (defaults to the main panel's `--dsw-alias-bg-base`)
  * for the strip, `--dsh-skin-caption-fill` (`transparent` — the caption area
  * then shows whatever the strip renders, wallpaper and all) for the probe.
+ *
+ * The chrome fill's default is declared on `html body` in the skin sheet, not
+ * on `:root`: a custom property resolves its `var()` references on the element
+ * where the property is declared, and the client keeps its theme tokens on
+ * `body` (`body { --dsw-alias-bg-base: … }`, dark values under
+ * `body[data-ds-dark-theme]`). Declared on `:root` the reference found nothing
+ * and the fallback — the dark pair's value — won on every theme, which is why
+ * the strip stayed dark in light mode. On `body` the fill resolves inside the
+ * theme scope and tracks the same light/dark value (and the skin's own token
+ * overrides) as the panel beside it. The caption fill is a constant and stays
+ * on `:root`.
  *
  * The fills are translucent, so equal fill colours only look equal when the
  * stack depth matches. Measured on the desktop build (DevTools probe of the
